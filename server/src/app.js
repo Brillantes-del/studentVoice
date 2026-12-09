@@ -8,6 +8,8 @@ import adminRouter from './routes/admin.js';
 import studentReportsRouter from './routes/studentReports.js';
 import trackRouter from './routes/track.js';
 import lookupsRouter from './routes/lookups.js';
+import personnelRouter from './routes/personnel.js';
+import notificationsRouter from './routes/notifications.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 
 export const app = express();
@@ -30,6 +32,8 @@ app.use('/api/admin', adminRouter);
 app.use('/api/reports', studentReportsRouter);
 app.use('/api/track', trackRouter);
 app.use('/api/lookups', lookupsRouter);
+app.use('/api/personnel', personnelRouter);
+app.use('/api/notifications', notificationsRouter);
 
 app.use(notFound);
 app.use(errorHandler);

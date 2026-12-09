@@ -2,7 +2,12 @@ import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import RequireAuth from './components/RequireAuth.jsx';
 import SignIn from './pages/SignIn.jsx';
+import Notifications from './pages/Notifications.jsx';
 import AdminUsers from './pages/AdminUsers.jsx';
+import AdminReports from './pages/admin/AdminReports.jsx';
+import AdminReportDetail from './pages/admin/AdminReportDetail.jsx';
+import PersonnelAssignments from './pages/personnel/PersonnelAssignments.jsx';
+import PersonnelAssignmentDetail from './pages/personnel/PersonnelAssignmentDetail.jsx';
 import MyReports from './pages/student/MyReports.jsx';
 import NewReport from './pages/student/NewReport.jsx';
 import ReportDetail from './pages/student/ReportDetail.jsx';
@@ -10,7 +15,7 @@ import TrackReport from './pages/public/TrackReport.jsx';
 import Placeholder from './pages/Placeholder.jsx';
 import './App.css';
 
-const HOME_BY_ROLE = { student: '/student', admin: '/admin', personnel: '/personnel' };
+const HOME_BY_ROLE = { student: '/student', admin: '/admin/reports', personnel: '/personnel' };
 
 function HomeRedirect() {
   const { profile } = useAuth();
@@ -19,19 +24,27 @@ function HomeRedirect() {
 
 function Header() {
   const { profile, signOut, status } = useAuth();
+  const ready = status === 'ready';
   return (
     <header className="site-header">
       <Link to="/" className="brand">CampusVoice</Link>
       <nav className="session" aria-label="Main">
-        {status === 'ready' && profile.role === 'student' && (
+        {ready && profile.role === 'student' && (
           <>
             <Link to="/student/new">New report</Link>
             <Link to="/student">My reports</Link>
           </>
         )}
-        {status === 'ready' && profile.role === 'admin' && <Link to="/admin/users">Users</Link>}
+        {ready && profile.role === 'admin' && (
+          <>
+            <Link to="/admin/reports">Reports</Link>
+            <Link to="/admin/users">Users</Link>
+          </>
+        )}
+        {ready && profile.role === 'personnel' && <Link to="/personnel">Assigned work</Link>}
+        {ready && <Link to="/notifications">Notifications</Link>}
         <Link to="/track">Track anonymous report</Link>
-        {status === 'ready' && (
+        {ready && (
           <>
             <span>{profile.display_name} ({profile.role})</span>
             <button type="button" onClick={signOut}>Sign out</button>
@@ -54,6 +67,7 @@ function Shell() {
 
           <Route element={<RequireAuth />}>
             <Route path="/" element={<HomeRedirect />} />
+            <Route path="/notifications" element={<Notifications />} />
 
             <Route element={<RequireAuth roles={['student']} />}>
               <Route path="/student" element={<MyReports />} />
@@ -62,12 +76,15 @@ function Shell() {
             </Route>
 
             <Route element={<RequireAuth roles={['admin']} />}>
-              <Route path="/admin" element={<Placeholder title="Admin dashboard" detail="Review and dashboards arrive in Phases 6 and 7." />} />
+              <Route path="/admin" element={<Navigate to="/admin/reports" replace />} />
+              <Route path="/admin/reports" element={<AdminReports />} />
+              <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
               <Route path="/admin/users" element={<AdminUsers />} />
             </Route>
 
             <Route element={<RequireAuth roles={['personnel']} />}>
-              <Route path="/personnel" element={<Placeholder title="Assigned work" detail="Assignments arrive in Phase 6." />} />
+              <Route path="/personnel" element={<PersonnelAssignments />} />
+              <Route path="/personnel/assignments/:id" element={<PersonnelAssignmentDetail />} />
             </Route>
           </Route>
 

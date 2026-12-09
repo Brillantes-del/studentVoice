@@ -3,14 +3,31 @@ import { adminClient } from '../lib/supabase.js';
 import { HttpError } from '../lib/errors.js';
 import { writeAudit } from '../lib/audit.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import adminReportsRouter from './adminReports.js';
 
 const router = Router();
 
 const ROLES = ['student', 'admin', 'personnel'];
-const STATUSES = ['active', 'suspended'];
+const STATUSES_ACCOUNT = ['active', 'suspended'];
 
 // Every admin route requires a signed-in administrator.
 router.use(requireAuth, requireRole('admin'));
+router.use('/reports', adminReportsRouter);
+
+router.get('/personnel', async (req, res, next) => {
+  try {
+    const { data, error } = await adminClient
+      .from('profiles')
+      .select('id, display_name, school_id')
+      .eq('role', 'personnel')
+      .eq('account_status', 'active')
+      .order('display_name');
+    if (error) throw error;
+    res.json({ people: data });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/users', async (req, res, next) => {
   try {
@@ -38,13 +55,12 @@ router.patch('/users/:id', async (req, res, next) => {
     if (role !== undefined && !ROLES.includes(role)) {
       fields.role = `Must be one of: ${ROLES.join(', ')}.`;
     }
-    if (accountStatus !== undefined && !STATUSES.includes(accountStatus)) {
-      fields.account_status = `Must be one of: ${STATUSES.join(', ')}.`;
+    if (accountStatus !== undefined && !STATUSES_ACCOUNT.includes(accountStatus)) {
+      fields.account_status = `Must be one of: ${STATUSES_ACCOUNT.join(', ')}.`;
     }
     if (Object.keys(fields).length > 0) {
       throw new HttpError(422, 'VALIDATION_FAILED', 'One or more fields are invalid.', fields);
     }
-
     if (id === req.user.id) {
       throw new HttpError(409, 'SELF_CHANGE_NOT_ALLOWED', 'Administrators cannot change their own role or status.');
     }
@@ -69,7 +85,6 @@ router.patch('/users/:id', async (req, res, next) => {
       .single();
     if (error) throw error;
 
-    // Audit contains only the changed fields, never personal details.
     await writeAudit({
       actorId: req.user.id,
       action: 'user.updated',

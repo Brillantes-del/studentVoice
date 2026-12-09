@@ -12,7 +12,9 @@ export const STATUS_LABELS = {
 
 export const TYPE_LABELS = { issue: 'Issue', suggestion: 'Suggestion' };
 
-export const ROLE_LABELS = { admin: 'Administrator', personnel: 'Maintenance staff', student: 'You' };
+export const PRIORITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High', urgent: 'Urgent' };
+
+export const ROLE_LABELS = { admin: 'Administrator', personnel: 'Maintenance staff', student: 'Reporter' };
 
 export function formatDate(iso) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
