@@ -77,6 +77,23 @@ router.patch('/users/:id', async (req, res, next) => {
     if (readError) throw readError;
     if (!before) throw new HttpError(404, 'NOT_FOUND', 'User not found.');
 
+    const removingRole = role !== undefined && role !== before.role;
+    const suspending = accountStatus === 'suspended';
+
+    // Never leave the system without an active administrator.
+    if (before.role === 'admin' && ((removingRole && role !== 'admin') || suspending)) {
+      const { count, error: countError } = await adminClient
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('role', 'admin')
+        .eq('account_status', 'active')
+        .neq('id', id);
+      if (countError) throw countError;
+      if (!count) {
+        throw new HttpError(409, 'LAST_ADMIN', 'At least one active administrator must remain.');
+      }
+    }
+
     const update = {};
     if (role !== undefined) update.role = role;
     if (accountStatus !== undefined) update.account_status = accountStatus;
@@ -89,12 +106,27 @@ router.patch('/users/:id', async (req, res, next) => {
       .single();
     if (error) throw error;
 
+    // Staff who lose the personnel role or are suspended lose their open assignments.
+    // Their reports stay in place and need reassigning.
+    let releasedReportIds = [];
+    if (before.role === 'personnel' && (removingRole || suspending)) {
+      const { data: released, error: releaseError } = await adminClient
+        .from('report_assignments')
+        .update({ released_at: new Date().toISOString() })
+        .eq('assignee_id', id)
+        .is('released_at', null)
+        .select('report_id');
+      if (releaseError) throw releaseError;
+      releasedReportIds = (released ?? []).map((r) => r.report_id);
+    }
+
+    // Audit holds only the changed fields and report IDs, never personal details.
     await writeAudit({
       actorId: req.user.id,
       action: 'user.updated',
       entityType: 'profile',
       entityId: id,
-      details: { before, after: update },
+      details: { before, after: update, released_report_ids: releasedReportIds },
     });
 
     res.json({ user });

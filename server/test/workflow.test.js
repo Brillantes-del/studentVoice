@@ -6,7 +6,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY ??= 'test-service-role-key';
 process.env.TRACKING_PEPPER ??= 'test-pepper-0123456789abcdef0123456789';
 
 const { app } = await import('../src/app.js');
-const { findTransition, sanitizeSearch } = await import('../src/lib/workflow.js');
+const { findTransition, sanitizeSearch, isAssignableStatus } = await import('../src/lib/workflow.js');
 
 const issue = (status) => ({ type: 'issue', status });
 const suggestion = (status) => ({ type: 'suggestion', status });
@@ -50,6 +50,14 @@ test('admins can reopen resolved work and close it', () => {
 test('impossible jumps are refused', () => {
   assert.equal(findTransition(issue('submitted'), 'resolved', 'admin'), null);
   assert.equal(findTransition(issue('closed'), 'under_review', 'admin'), null);
+});
+
+test('in-progress reports can be reassigned, resolved or closed ones cannot', () => {
+  assert.equal(isAssignableStatus('approved'), true);
+  assert.equal(isAssignableStatus('assigned'), true);
+  assert.equal(isAssignableStatus('in_progress'), true);
+  assert.equal(isAssignableStatus('resolved'), false);
+  assert.equal(isAssignableStatus('closed'), false);
 });
 
 test('search text loses wildcard and filter characters', () => {

@@ -72,3 +72,9 @@ revoke execute on function public.dashboard_status_counts() from public, anon, a
 revoke execute on function public.dashboard_category_counts() from public, anon, authenticated;
 revoke execute on function public.dashboard_weekly_volume(int) from public, anon, authenticated;
 revoke execute on function public.dashboard_resolution_stats(int) from public, anon, authenticated;
+
+-- The API runs as service_role, so it needs explicit execute rights.
+grant execute on function public.dashboard_status_counts() to service_role;
+grant execute on function public.dashboard_category_counts() to service_role;
+grant execute on function public.dashboard_weekly_volume(int) to service_role;
+grant execute on function public.dashboard_resolution_stats(int) to service_role;

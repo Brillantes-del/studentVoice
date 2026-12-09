@@ -53,6 +53,12 @@ export function findTransition(report, to, role) {
 }
 
 // Strips characters that would change the search pattern or the filter syntax.
+// Statuses from which an issue can be (re)assigned. In-progress reports can be reassigned
+// when the assignee has been removed or suspended.
+export function isAssignableStatus(status) {
+  return ['approved', 'assigned', 'in_progress'].includes(status);
+}
+
 export function sanitizeSearch(value) {
   if (typeof value !== 'string') return null;
   const cleaned = value.replace(/[%_*(),]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
@@ -217,7 +223,7 @@ export async function assignReport({ reportId, assigneeId, actor, note = null })
   if (report.type !== 'issue') {
     throw new HttpError(409, 'INVALID_STATE', 'Suggestions cannot be assigned.');
   }
-  if (!['approved', 'assigned'].includes(report.status)) {
+  if (!isAssignableStatus(report.status)) {
     throw new HttpError(409, 'INVALID_STATE', 'Only approved reports can be assigned.');
   }
 

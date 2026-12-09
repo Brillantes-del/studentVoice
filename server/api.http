@@ -1,0 +1,229 @@
+### CampusVoice API — manual test file
+### Works with the VS Code "REST Client" extension or JetBrains HTTP Client.
+### Set the tokens below. Get them by signing in through the app and copying the
+### access_token from the browser's developer tools (Application > Local Storage).
+### Never commit real tokens.
+
+@baseUrl = http://localhost:4000
+@studentToken = PASTE_STUDENT_ACCESS_TOKEN
+@adminToken = PASTE_ADMIN_ACCESS_TOKEN
+@personnelToken = PASTE_PERSONNEL_ACCESS_TOKEN
+@categoryId = PASTE_CATEGORY_UUID
+@locationId = PASTE_LOCATION_UUID
+@personnelId = PASTE_PERSONNEL_PROFILE_UUID
+
+### 1. Health (public)
+GET {{baseUrl}}/api/health
+
+### 1b. Database health (development only; returns 404 in production)
+GET {{baseUrl}}/api/health/db
+
+### 2. Who am I (any signed-in role)
+GET {{baseUrl}}/api/me
+Authorization: Bearer {{studentToken}}
+
+### 3. Form lookups (any signed-in role)
+GET {{baseUrl}}/api/lookups
+Authorization: Bearer {{studentToken}}
+
+### 4. Unauthenticated request is rejected (expect 401)
+GET {{baseUrl}}/api/reports/mine
+
+### ----- Student: reporting -----
+
+### 5. Identified issue (expect 201, tracking_code null)
+# @name createIdentified
+POST {{baseUrl}}/api/reports
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "type": "issue",
+  "privacy_mode": "identified",
+  "title": "Broken fan in Room 204",
+  "description": "The ceiling fan grinds and wobbles. Students cannot use it safely.",
+  "category_id": "{{categoryId}}",
+  "location_id": "{{locationId}}"
+}
+
+### 6. Anonymous issue (expect 201 with a tracking_code, shown once)
+# @name createAnon
+POST {{baseUrl}}/api/reports
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "type": "issue",
+  "privacy_mode": "anonymous",
+  "title": "Leaking faucet in restroom",
+  "description": "The sink on the second floor has dripped constantly for two weeks.",
+  "category_id": "{{categoryId}}",
+  "location_id": "{{locationId}}"
+}
+
+### 7. Suggestion (location optional, no category)
+POST {{baseUrl}}/api/reports
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "type": "suggestion",
+  "privacy_mode": "identified",
+  "title": "Longer library hours",
+  "description": "Open later during exam weeks so groups can study in the evening."
+}
+
+### 8. Validation error (expect 422 with field messages)
+POST {{baseUrl}}/api/reports
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "type": "issue", "privacy_mode": "public", "title": "Hi", "description": "short" }
+
+### 9. My reports (identified only)
+GET {{baseUrl}}/api/reports/mine
+Authorization: Bearer {{studentToken}}
+
+### 10. My report detail (replace the id with one from step 5)
+GET {{baseUrl}}/api/reports/{{createIdentified.response.body.$.report.id}}
+Authorization: Bearer {{studentToken}}
+
+### 11. Track an anonymous report (code goes in the body, never the URL)
+POST {{baseUrl}}/api/track/lookup
+Content-Type: application/json
+
+{ "code": "{{createAnon.response.body.$.tracking_code}}" }
+
+### 12. Reply to a request for information (only when status is needs_information)
+POST {{baseUrl}}/api/reports/{{createIdentified.response.body.$.report.id}}/response
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "body": "The fan is above the front row, near the whiteboard." }
+
+### ----- Admin: review and dashboard -----
+
+### 13. Dashboard summary
+GET {{baseUrl}}/api/admin/dashboard/summary
+Authorization: Bearer {{adminToken}}
+
+### 14. Report list with filters
+GET {{baseUrl}}/api/admin/reports?status=under_review&type=issue&attention=stale
+Authorization: Bearer {{adminToken}}
+
+### 15. Admin report detail (shows reporter for identified reports only)
+GET {{baseUrl}}/api/admin/reports/{{createIdentified.response.body.$.report.id}}
+Authorization: Bearer {{adminToken}}
+
+### 16. Start review
+POST {{baseUrl}}/api/admin/reports/{{createIdentified.response.body.$.report.id}}/transition
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "to_status": "under_review" }
+
+### 17. Request more information (message required)
+POST {{baseUrl}}/api/admin/reports/{{createIdentified.response.body.$.report.id}}/transition
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "to_status": "needs_information", "reason": "Which row is the fan above?" }
+
+### 18. Reject without a message (expect 422)
+POST {{baseUrl}}/api/admin/reports/{{createIdentified.response.body.$.report.id}}/transition
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "to_status": "rejected" }
+
+### 19. Approve (run after the student has replied)
+POST {{baseUrl}}/api/admin/reports/{{createIdentified.response.body.$.report.id}}/transition
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "to_status": "approved" }
+
+### 20. Assign to maintenance staff
+POST {{baseUrl}}/api/admin/reports/{{createIdentified.response.body.$.report.id}}/assignment
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "assignee_id": "{{personnelId}}", "note": "Inspect before Friday." }
+
+### 21. Set priority
+POST {{baseUrl}}/api/admin/reports/{{createIdentified.response.body.$.report.id}}/priority
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "priority": "high" }
+
+### 22. Internal note (not visible to the reporter)
+POST {{baseUrl}}/api/admin/reports/{{createIdentified.response.body.$.report.id}}/notes
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "body": "Maintenance has spare parts for this model.", "is_public": false }
+
+### ----- Personnel -----
+
+### 23. My assignments
+GET {{baseUrl}}/api/personnel/assignments
+Authorization: Bearer {{personnelToken}}
+
+### 24. Start work
+POST {{baseUrl}}/api/personnel/assignments/{{createIdentified.response.body.$.report.id}}/start
+Authorization: Bearer {{personnelToken}}
+
+### 25. Complete (note is required; photo evidence arrives in a later step)
+POST {{baseUrl}}/api/personnel/assignments/{{createIdentified.response.body.$.report.id}}/complete
+Authorization: Bearer {{personnelToken}}
+Content-Type: application/json
+
+{ "note": "Replaced the fan motor and tightened the mounting. Tested for ten minutes." }
+
+### 26. Personnel cannot reach admin routes (expect 403)
+GET {{baseUrl}}/api/admin/reports
+Authorization: Bearer {{personnelToken}}
+
+### ----- Admin: close and users -----
+
+### 27. Confirm and close
+POST {{baseUrl}}/api/admin/reports/{{createIdentified.response.body.$.report.id}}/transition
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "to_status": "closed" }
+
+### 28. List users
+GET {{baseUrl}}/api/admin/users
+Authorization: Bearer {{adminToken}}
+
+### 29. Suspend a user (replace the id; suspending releases their open assignments)
+PATCH {{baseUrl}}/api/admin/users/{{personnelId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "account_status": "suspended" }
+
+### ----- AI (requires AI_PROVIDER to be set; otherwise 503) -----
+
+### 30. Suggest category and priority for an issue
+POST {{baseUrl}}/api/admin/ai/classify/{{createIdentified.response.body.$.report.id}}
+Authorization: Bearer {{adminToken}}
+
+### 31. Latest suggestions for a report
+GET {{baseUrl}}/api/admin/ai/reports/{{createIdentified.response.body.$.report.id}}/assessments
+Authorization: Bearer {{adminToken}}
+
+### 32. Theme analysis over suggestions (needs at least three)
+POST {{baseUrl}}/api/admin/ai/suggestion-analysis
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "from": "2026-09-01", "to": "2026-12-09" }
+
+### ----- Notifications (any signed-in role) -----
+
+### 33. My notifications
+GET {{baseUrl}}/api/notifications
+Authorization: Bearer {{studentToken}}
