@@ -3,6 +3,10 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import RequireAuth from './components/RequireAuth.jsx';
 import SignIn from './pages/SignIn.jsx';
 import AdminUsers from './pages/AdminUsers.jsx';
+import MyReports from './pages/student/MyReports.jsx';
+import NewReport from './pages/student/NewReport.jsx';
+import ReportDetail from './pages/student/ReportDetail.jsx';
+import TrackReport from './pages/public/TrackReport.jsx';
 import Placeholder from './pages/Placeholder.jsx';
 import './App.css';
 
@@ -18,13 +22,22 @@ function Header() {
   return (
     <header className="site-header">
       <Link to="/" className="brand">CampusVoice</Link>
-      {status === 'ready' && (
-        <div className="session">
-          <span>{profile.display_name} ({profile.role})</span>
-          {profile.role === 'admin' && <Link to="/admin/users">Users</Link>}
-          <button type="button" onClick={signOut}>Sign out</button>
-        </div>
-      )}
+      <nav className="session" aria-label="Main">
+        {status === 'ready' && profile.role === 'student' && (
+          <>
+            <Link to="/student/new">New report</Link>
+            <Link to="/student">My reports</Link>
+          </>
+        )}
+        {status === 'ready' && profile.role === 'admin' && <Link to="/admin/users">Users</Link>}
+        <Link to="/track">Track anonymous report</Link>
+        {status === 'ready' && (
+          <>
+            <span>{profile.display_name} ({profile.role})</span>
+            <button type="button" onClick={signOut}>Sign out</button>
+          </>
+        )}
+      </nav>
     </header>
   );
 }
@@ -37,12 +50,15 @@ function Shell() {
       <main id="main" className="content">
         <Routes>
           <Route path="/sign-in" element={<SignIn />} />
+          <Route path="/track" element={<TrackReport />} />
 
           <Route element={<RequireAuth />}>
             <Route path="/" element={<HomeRedirect />} />
 
             <Route element={<RequireAuth roles={['student']} />}>
-              <Route path="/student" element={<Placeholder title="Student dashboard" detail="Reporting arrives in Phase 5." />} />
+              <Route path="/student" element={<MyReports />} />
+              <Route path="/student/new" element={<NewReport />} />
+              <Route path="/student/reports/:id" element={<ReportDetail />} />
             </Route>
 
             <Route element={<RequireAuth roles={['admin']} />}>

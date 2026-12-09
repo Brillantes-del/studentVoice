@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 // Set placeholder config before the app loads. Tests never reach Supabase.
 process.env.SUPABASE_URL ??= 'https://example.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY ??= 'test-service-role-key';
+process.env.TRACKING_PEPPER ??= 'test-pepper-0123456789abcdef0123456789';
 
 const { app } = await import('../src/app.js');
 const { requireRole } = await import('../src/middleware/auth.js');

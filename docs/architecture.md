@@ -56,8 +56,8 @@ flowchart TD
 | POST | `/api/reports/:id/status` | admin | `closed` or reopen to `in_progress` |
 | POST | `/api/reports/:id/updates` | staff | Public or internal note |
 | POST | `/api/reports/:id/attachments` | owner, assignee | Returns a signed upload URL and records metadata after upload |
-| GET | `/api/track/:code` | anyone with the code (rate-limited) | Anonymous report status and public timeline |
-| POST | `/api/track/:code/response` | anyone with the code (rate-limited) | Reply when status is `needs_information` |
+| POST | `/api/track/lookup` | anyone with the code (rate-limited) | Body `{code}`. Returns status and public timeline. The code is never in the URL |
+| POST | `/api/track/response` | anyone with the code (rate-limited) | Body `{code, body}`. Reply when status is `needs_information` |
 | GET | `/api/notifications` | any | Own notifications |
 | POST | `/api/notifications/:id/read` | recipient | Mark read |
 | GET | `/api/dashboard/summary` | admin | Counts by status, category and trend |
@@ -74,9 +74,9 @@ Transitions are enforced in one server-side function. Each allowed change writes
 ## Anonymous report flow
 1. The student submits with `privacy_mode = anonymous`. Express writes the `reports` row, but not `report_reporters`.
 2. Express generates a tracking code, stores `HMAC-SHA256(code, pepper)` in `anonymous_tracking`, and returns the raw code once.
-3. The student uses `/api/track/:code`. Express hashes the input, looks up the row, and returns only the report status and public updates. It never returns a profile.
-4. Rate limit: 10 attempts per IP per 15 minutes. Failed lookups return the same generic `404`.
-5. Tracking codes never appear in URLs that are logged by third parties, in notifications, or in AI prompts.
+3. The student posts the code to `/api/track/lookup`. Express normalizes and hashes it, looks up the row, and returns only the report status and public updates. It never returns a profile.
+4. Rate limit: failed attempts only, 10 per IP per 15 minutes, so successful lookups are never throttled. Failed lookups return the same generic `404`. The API sits behind a proxy in production, so `TRUST_PROXY=true` must be set for the limit to see real client IPs.
+5. Tracking codes never appear in URLs, logs, notifications, or AI prompts. They travel only in POST bodies.
 
 ## Evidence upload flow
 1. Express checks the caller's right to attach to this report and the file's declared type and size.
