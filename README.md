@@ -33,3 +33,31 @@ The Express backend, Supabase schema and application features will be added in s
 
 ## Privacy note
 Anonymous reports are designed to hide the student's profile from ordinary school report viewers. The system must clearly explain the limits of anonymity and protect tracking codes and infrastructure logs.
+
+## Local setup (Phase 3)
+
+### 1. Supabase
+1. Create a project at supabase.com.
+2. In the SQL editor, run `docs/schema.sql` once, from top to bottom.
+3. Copy the project URL, publishable key and service-role key from the project's API settings.
+4. In Authentication settings, restrict sign-ups to your school email domain.
+
+### 2. API (Express)
+```bash
+cd server
+cp .env.example .env        # then fill in SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
+npm install
+npm run dev                  # http://localhost:4000
+```
+Checks:
+- `GET http://localhost:4000/api/health` should return `status: ok`.
+- `GET http://localhost:4000/api/health/db` should return `database: reachable` once the schema is in place.
+
+### 3. Frontend (React)
+```bash
+cp .env.example .env         # then fill in the VITE_ values
+npm install
+npm run dev                  # http://localhost:5173
+```
+
+Only the publishable key goes in the frontend. The service-role key stays in `server/.env`.
