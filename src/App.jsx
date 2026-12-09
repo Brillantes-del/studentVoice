@@ -6,6 +6,7 @@ import Notifications from './pages/Notifications.jsx';
 import AdminUsers from './pages/AdminUsers.jsx';
 import AdminReports from './pages/admin/AdminReports.jsx';
 import AdminDashboard from './pages/admin/AdminDashboard.jsx';
+import AiThemes from './pages/admin/AiThemes.jsx';
 import AdminReportDetail from './pages/admin/AdminReportDetail.jsx';
 import PersonnelAssignments from './pages/personnel/PersonnelAssignments.jsx';
 import PersonnelAssignmentDetail from './pages/personnel/PersonnelAssignmentDetail.jsx';
@@ -40,6 +41,7 @@ function Header() {
           <>
             <Link to="/admin">Dashboard</Link>
             <Link to="/admin/reports">Reports</Link>
+            <Link to="/admin/themes">Suggestion themes</Link>
             <Link to="/admin/users">Users</Link>
           </>
         )}
@@ -81,6 +83,7 @@ function Shell() {
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/reports" element={<AdminReports />} />
               <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
+              <Route path="/admin/themes" element={<AiThemes />} />
               <Route path="/admin/users" element={<AdminUsers />} />
             </Route>
 

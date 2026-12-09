@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { apiRequest } from '../../lib/api.js';
 import { PRIORITY_LABELS, STATUS_LABELS, TYPE_LABELS, formatDate } from '../../lib/labels.js';
 import Timeline from '../../components/Timeline.jsx';
+import AiSuggestion from '../../components/AiSuggestion.jsx';
 
 export default function AdminReportDetail() {
   const { id } = useParams();
@@ -201,6 +202,10 @@ export default function AdminReportDetail() {
           <button type="button" disabled={busy || !priority || priority === report.priority} onClick={savePriority}>Save priority</button>
         </div>
       </section>
+
+      {isIssue && ['submitted', 'under_review'].includes(report.status) && (
+        <AiSuggestion reportId={id} onChanged={load} />
+      )}
 
       <section aria-labelledby="notes-heading" className="stack">
         <h2 id="notes-heading">Add a note</h2>

@@ -5,6 +5,7 @@ import { writeAudit } from '../lib/audit.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import adminReportsRouter from './adminReports.js';
 import adminDashboardRouter from './adminDashboard.js';
+import adminAiRouter from './adminAi.js';
 
 const router = Router();
 
@@ -15,6 +16,7 @@ const STATUSES_ACCOUNT = ['active', 'suspended'];
 router.use(requireAuth, requireRole('admin'));
 router.use('/reports', adminReportsRouter);
 router.use('/dashboard', adminDashboardRouter);
+router.use('/ai', adminAiRouter);
 
 router.get('/personnel', async (req, res, next) => {
   try {
