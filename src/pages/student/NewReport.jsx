@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { apiRequest, ApiError } from '../../lib/api.js';
 
 const INITIAL = {
@@ -117,7 +118,7 @@ export default function NewReport() {
             Anonymous to school staff: staff will not see my name. You get a tracking code, shown once.
           </label>
           <p className="meta">
-            Anonymous means hidden from school report viewers. The platform still keeps security logs, and the law may require disclosure in some cases.
+            Anonymous means hidden from school report viewers. The platform still keeps security logs, and the law may require disclosure in some cases. <Link to="/privacy">Read the privacy notice</Link>.
           </p>
         </fieldset>
 

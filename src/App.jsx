@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, Link, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import RequireAuth from './components/RequireAuth.jsx';
 import SignIn from './pages/SignIn.jsx';
@@ -15,7 +16,42 @@ import NewReport from './pages/student/NewReport.jsx';
 import ReportDetail from './pages/student/ReportDetail.jsx';
 import TrackReport from './pages/public/TrackReport.jsx';
 import Placeholder from './pages/Placeholder.jsx';
+import PrivacyNotice from './pages/PrivacyNotice.jsx';
 import './App.css';
+
+// Page titles, matched in order. The first match wins.
+const TITLES = [
+  [/^\/sign-in/, 'Sign in'],
+  [/^\/track/, 'Track a report'],
+  [/^\/privacy/, 'Privacy notice'],
+  [/^\/student\/new/, 'New report'],
+  [/^\/student\/reports\//, 'Report'],
+  [/^\/student/, 'My reports'],
+  [/^\/admin\/reports\//, 'Report'],
+  [/^\/admin\/reports/, 'Reports'],
+  [/^\/admin\/themes/, 'Suggestion themes'],
+  [/^\/admin\/users/, 'Users'],
+  [/^\/admin/, 'Dashboard'],
+  [/^\/personnel\/assignments\//, 'Assignment'],
+  [/^\/personnel/, 'Assigned work'],
+  [/^\/notifications/, 'Notifications'],
+];
+
+// On each page change: update the document title and move focus to the page heading,
+// so screen-reader users hear that the page changed.
+function RouteEffects() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const match = TITLES.find(([pattern]) => pattern.test(pathname));
+    document.title = match ? `${match[1]} · CampusVoice` : 'CampusVoice';
+    const heading = document.querySelector('#main h1');
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus();
+    }
+  }, [pathname]);
+  return null;
+}
 
 const HOME_BY_ROLE = { student: '/student', admin: '/admin', personnel: '/personnel' };
 
@@ -63,11 +99,13 @@ function Shell() {
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
+      <RouteEffects />
       <Header />
       <main id="main" className="content">
         <Routes>
           <Route path="/sign-in" element={<SignIn />} />
           <Route path="/track" element={<TrackReport />} />
+          <Route path="/privacy" element={<PrivacyNotice />} />
 
           <Route element={<RequireAuth />}>
             <Route path="/" element={<HomeRedirect />} />
@@ -96,6 +134,9 @@ function Shell() {
           <Route path="*" element={<Placeholder title="Page not found" detail="Check the address or return home." />} />
         </Routes>
       </main>
+      <footer className="site-footer">
+        <Link to="/privacy">Privacy notice</Link>
+      </footer>
     </>
   );
 }

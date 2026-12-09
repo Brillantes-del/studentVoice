@@ -1,0 +1,31 @@
+# Render Blueprint for the CampusVoice API. Secrets are entered in the Render dashboard, never here.
+services:
+  - type: web
+    name: campusvoice-api
+    runtime: node
+    rootDir: server
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: CORS_ORIGINS
+        sync: false            # your Vercel URL, e.g. https://campusvoice.vercel.app
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: TRACKING_PEPPER
+        sync: false            # openssl rand -hex 32
+      - key: AI_PROVIDER
+        value: none            # switch to gemini once the key is set
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-2.5-flash

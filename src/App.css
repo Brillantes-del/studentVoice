@@ -114,3 +114,13 @@ a.kpi:hover { border-color: var(--accent); }
 /* Phase 8: AI suggestions and themes */
 .callout .actions, .callout .assign-row { margin-top: 0.25rem; }
 ul ul { padding-left: 1.25rem; }
+
+/* Phase 10: polish and accessibility */
+h1:focus:not(:focus-visible) { outline: none; }
+.site-footer { border-top: 1px solid var(--border); padding: 1rem 1.25rem; text-align: center; font-size: 0.9rem; }
+.prose { line-height: 1.65; }
+.prose h2 { font-size: 1.2rem; margin-top: 1.5rem; }
+.prose ul { padding-left: 1.25rem; }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
