@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { adminClient } from '../lib/supabase.js';
 import { HttpError } from '../lib/errors.js';
 import { isUuid, cleanText, validateText } from '../lib/validation.js';
+import { OPEN_STATUSES, staleCutoff } from '../lib/dashboard.js';
 import {
   applyTransition,
   assignReport,
@@ -42,6 +43,7 @@ router.get('/', async (req, res, next) => {
     if (location_id && !isUuid(location_id)) fields.location_id = 'Invalid location.';
     if (from && !DATE_RE.test(from)) fields.from = 'Use YYYY-MM-DD.';
     if (to && !DATE_RE.test(to)) fields.to = 'Use YYYY-MM-DD.';
+    if (req.query.attention && req.query.attention !== 'stale') fields.attention = 'Unknown attention filter.';
     if (Object.keys(fields).length > 0) throw invalid(fields);
 
     let query = adminClient.from('reports').select(LIST_FIELDS).order('created_at', { ascending: false }).limit(100);
@@ -54,6 +56,9 @@ router.get('/', async (req, res, next) => {
     if (to) query = query.lte('created_at', `${to}T23:59:59Z`);
     const search = sanitizeSearch(q);
     if (search) query = query.ilike('title', `%${search}%`);
+    if (req.query.attention === 'stale') {
+      query = query.in('status', OPEN_STATUSES).lt('updated_at', staleCutoff());
+    }
 
     const { data, error } = await query;
     if (error) throw error;

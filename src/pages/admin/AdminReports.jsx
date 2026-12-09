@@ -3,14 +3,17 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../lib/api.js';
 import { PRIORITY_LABELS, STATUS_LABELS, TYPE_LABELS, formatDate } from '../../lib/labels.js';
 
-const STATUS_OPTIONS = Object.keys(STATUS_LABELS);
-
 export default function AdminReports() {
   const [params, setParams] = useSearchParams();
   const [reports, setReports] = useState(null);
+  const [lookups, setLookups] = useState({ categories: [], locations: [] });
   const [error, setError] = useState(null);
   const [searchText, setSearchText] = useState(params.get('q') ?? '');
   const query = params.toString();
+
+  useEffect(() => {
+    apiRequest('/api/lookups').then(setLookups).catch(() => {});
+  }, []);
 
   useEffect(() => {
     setReports(null);
@@ -34,38 +37,48 @@ export default function AdminReports() {
     setFilter('q', searchText.trim());
   }
 
+  function clearFilters() {
+    setSearchText('');
+    setParams(new URLSearchParams());
+  }
+
+  const select = (name, label, options, allLabel) => (
+    <label>
+      {label}
+      <select value={params.get(name) ?? ''} onChange={(e) => setFilter(name, e.target.value)}>
+        <option value="">{allLabel}</option>
+        {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </select>
+    </label>
+  );
+
   return (
     <section className="stack">
       <h1>Reports</h1>
 
-      <form className="filters" onSubmit={submitSearch} role="search">
+      <form className="filters" onSubmit={submitSearch} role="search" aria-label="Filter reports">
+        {select('status', 'Status', Object.entries(STATUS_LABELS), 'All statuses')}
+        {select('type', 'Type', [['issue', 'Issues'], ['suggestion', 'Suggestions']], 'All types')}
+        {select('priority', 'Priority', Object.entries(PRIORITY_LABELS), 'Any priority')}
+        {select('category_id', 'Category', lookups.categories.map((c) => [c.id, c.name]), 'All categories')}
+        {select('location_id', 'Location', lookups.locations.map((l) => [l.id, l.building ? `${l.name}, ${l.building}` : l.name]), 'All locations')}
+        {select('attention', 'Attention', [['stale', 'No change in 7 days']], 'Any')}
         <label>
-          Status
-          <select value={params.get('status') ?? ''} onChange={(e) => setFilter('status', e.target.value)}>
-            <option value="">All statuses</option>
-            {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
-          </select>
+          From
+          <input type="date" value={params.get('from') ?? ''} onChange={(e) => setFilter('from', e.target.value)} />
         </label>
         <label>
-          Type
-          <select value={params.get('type') ?? ''} onChange={(e) => setFilter('type', e.target.value)}>
-            <option value="">All types</option>
-            <option value="issue">Issues</option>
-            <option value="suggestion">Suggestions</option>
-          </select>
-        </label>
-        <label>
-          Priority
-          <select value={params.get('priority') ?? ''} onChange={(e) => setFilter('priority', e.target.value)}>
-            <option value="">Any priority</option>
-            {Object.entries(PRIORITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+          To
+          <input type="date" value={params.get('to') ?? ''} onChange={(e) => setFilter('to', e.target.value)} />
         </label>
         <label>
           Search titles
           <input value={searchText} onChange={(e) => setSearchText(e.target.value)} maxLength={100} />
         </label>
-        <button type="submit">Search</button>
+        <div className="actions">
+          <button type="submit">Search</button>
+          <button type="button" className="secondary" onClick={clearFilters}>Clear filters</button>
+        </div>
       </form>
 
       {error && <p role="alert" className="error">{error}</p>}
@@ -73,21 +86,24 @@ export default function AdminReports() {
       {reports && reports.length === 0 && <p>No reports match these filters.</p>}
 
       {reports && reports.length > 0 && (
-        <ul className="report-list">
-          {reports.map((r) => (
-            <li key={r.id}>
-              <Link to={`/admin/reports/${r.id}`}>{r.title}</Link>
-              <p className="meta">
-                {TYPE_LABELS[r.type]} · <span className={`status status-${r.status}`}>{STATUS_LABELS[r.status]}</span>
-                {r.priority && <> · Priority: {PRIORITY_LABELS[r.priority]}</>}
-                {r.assignee && <> · Assigned to {r.assignee.display_name}</>}
-                {r.privacy_mode === 'anonymous' && <> · Anonymous</>}
-                {r.category && <> · {r.category.name}</>}
-                <> · {formatDate(r.created_at)}</>
-              </p>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="meta">Showing up to 100 reports, newest first.</p>
+          <ul className="report-list">
+            {reports.map((r) => (
+              <li key={r.id}>
+                <Link to={`/admin/reports/${r.id}`}>{r.title}</Link>
+                <p className="meta">
+                  {TYPE_LABELS[r.type]} · <span className={`status status-${r.status}`}>{STATUS_LABELS[r.status]}</span>
+                  {r.priority && <> · Priority: {PRIORITY_LABELS[r.priority]}</>}
+                  {r.assignee && <> · Assigned to {r.assignee.display_name}</>}
+                  {r.privacy_mode === 'anonymous' && <> · Anonymous</>}
+                  {r.category && <> · {r.category.name}</>}
+                  <> · {formatDate(r.created_at)}</>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

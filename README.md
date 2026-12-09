@@ -38,7 +38,7 @@ Anonymous reports are designed to hide the student's profile from ordinary schoo
 
 ### 1. Supabase
 1. Create a project at supabase.com.
-2. In the SQL editor, run `docs/schema.sql` once, from top to bottom.
+2. In the SQL editor, run `docs/schema.sql` once, from top to bottom, then `docs/migrations/002_dashboard_functions.sql`.
 3. Copy the project URL, publishable key and service-role key from the project's API settings.
 4. In Authentication settings, restrict sign-ups to your school email domain.
 

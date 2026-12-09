@@ -5,6 +5,7 @@ import SignIn from './pages/SignIn.jsx';
 import Notifications from './pages/Notifications.jsx';
 import AdminUsers from './pages/AdminUsers.jsx';
 import AdminReports from './pages/admin/AdminReports.jsx';
+import AdminDashboard from './pages/admin/AdminDashboard.jsx';
 import AdminReportDetail from './pages/admin/AdminReportDetail.jsx';
 import PersonnelAssignments from './pages/personnel/PersonnelAssignments.jsx';
 import PersonnelAssignmentDetail from './pages/personnel/PersonnelAssignmentDetail.jsx';
@@ -15,7 +16,7 @@ import TrackReport from './pages/public/TrackReport.jsx';
 import Placeholder from './pages/Placeholder.jsx';
 import './App.css';
 
-const HOME_BY_ROLE = { student: '/student', admin: '/admin/reports', personnel: '/personnel' };
+const HOME_BY_ROLE = { student: '/student', admin: '/admin', personnel: '/personnel' };
 
 function HomeRedirect() {
   const { profile } = useAuth();
@@ -37,6 +38,7 @@ function Header() {
         )}
         {ready && profile.role === 'admin' && (
           <>
+            <Link to="/admin">Dashboard</Link>
             <Link to="/admin/reports">Reports</Link>
             <Link to="/admin/users">Users</Link>
           </>
@@ -76,7 +78,7 @@ function Shell() {
             </Route>
 
             <Route element={<RequireAuth roles={['admin']} />}>
-              <Route path="/admin" element={<Navigate to="/admin/reports" replace />} />
+              <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/reports" element={<AdminReports />} />
               <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
               <Route path="/admin/users" element={<AdminUsers />} />

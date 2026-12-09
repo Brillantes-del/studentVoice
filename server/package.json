@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node --test test/auth.test.js test/reports.test.js test/workflow.test.js"
+    "test": "node --test test/auth.test.js test/reports.test.js test/workflow.test.js test/dashboard.test.js"
   },
   "engines": {
     "node": ">=20"

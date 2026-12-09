@@ -4,6 +4,7 @@ import { HttpError } from '../lib/errors.js';
 import { writeAudit } from '../lib/audit.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import adminReportsRouter from './adminReports.js';
+import adminDashboardRouter from './adminDashboard.js';
 
 const router = Router();
 
@@ -13,6 +14,7 @@ const STATUSES_ACCOUNT = ['active', 'suspended'];
 // Every admin route requires a signed-in administrator.
 router.use(requireAuth, requireRole('admin'));
 router.use('/reports', adminReportsRouter);
+router.use('/dashboard', adminDashboardRouter);
 
 router.get('/personnel', async (req, res, next) => {
   try {
