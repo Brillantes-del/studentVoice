@@ -5,9 +5,10 @@
 CampusVoice is a school issue reporting and suggestion management platform built with React, Node.js, Express and Supabase.
 
 ## Project status
-Phase 1 — Planning and requirements completed. See:
+Phase 2 — Architecture, ERD, schema and RLS completed. See:
 - [`docs/plan.md`](docs/plan.md)
 - [`docs/architecture.md`](docs/architecture.md)
+- [`docs/erd.md`](docs/erd.md), [`docs/schema.sql`](docs/schema.sql), [`docs/sample.json`](docs/sample.json)
 
 ## Technology
 - React + Vite
